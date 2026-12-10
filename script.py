@@ -7,9 +7,9 @@ import pandas as pd
 # ==============================================================================
 # 1. CONFIGURAÇÕES GERAIS
 # ==============================================================================
-XLSX_PATH = Path("inputs/data.xlsx")       # Planilha baixada do Google Drive
-DB_PATH = Path("outputs/output_data.db")   # Banco SQLite de saída
-SEED = 42                                  # Reprodutibilidade
+XLSX_PATH = Path("./inputs/data.xlsx")       # Planilha baixada do Google Drive
+DB_PATH = Path("mro.db")                    # Banco SQLite de saída
+SEED = 42                                   # Reprodutibilidade
 
 DATA_INICIO = pd.Timestamp("2020-01-01")
 DATA_FIM = pd.Timestamp("2021-12-31")
@@ -23,7 +23,7 @@ DT_RAMPA_FIM = pd.Timestamp("2021-05-31 23:59:59")
 rng = np.random.default_rng(SEED)
 
 # ==============================================================================
-# 2. FUNÇÕES AUXILIARES DE PARSING
+# 2. FUNÇÕES AUXILIARES DE PARSING E GEOLOCALIZAÇÃO
 # ==============================================================================
 def parse_pct(val) -> float:
     if pd.isna(val):
@@ -46,6 +46,21 @@ def parse_num(val) -> float:
     elif re.match(r"^\d{1,3}(\.\d{3})+$", s):
         s = s.replace(".", "")
     return float(s)
+
+def haversine_matrix_m(lats: np.ndarray, lons: np.ndarray) -> np.ndarray:
+    """Calcula a matriz de distâncias geodésicas (em metros) via fórmula de Haversine."""
+    raio_terra_m = 6_371_000.0
+    lat1 = np.radians(lats)[:, None]
+    lon1 = np.radians(lons)[:, None]
+    lat2 = np.radians(lats)[None, :]
+    lon2 = np.radians(lons)[None, :]
+
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    a = np.sin(dlat / 2.0) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin(dlon / 2.0) ** 2
+    dist = 2.0 * raio_terra_m * np.arcsin(np.minimum(1.0, np.sqrt(a)))
+    np.fill_diagonal(dist, 0.0)
+    return dist
 
 MESES_PT = {
     "janeiro": 1, "fevereiro": 2, "março": 3, "marco": 3,
@@ -99,31 +114,26 @@ def carregar_planilha(xlsx_path: Path) -> dict:
     carrinhos_det["ID"] = carrinhos_det["ID"].astype(int)
     carrinhos_det["cubagem"] = carrinhos_det["Cubagem (L)"].apply(parse_num)
 
-    # Matriz de distâncias (23x23 em metros)
-    mat_raw = pd.read_excel(xl, "matriz_distancias_m").set_index("locais")
-    mat_raw = mat_raw.map(parse_num)
-    nome_para_id = dict(zip(locais["Local"].str.strip(), locais["ID"]))
-    n_loc = len(locais)
-    dist_matrix = np.zeros((n_loc + 1, n_loc + 1), dtype=float)
-    for orig_nome, row in mat_raw.iterrows():
-        i = nome_para_id[str(orig_nome).strip()]
-        for dest_nome, val in row.items():
-            j = nome_para_id[str(dest_nome).strip()]
-            dist_matrix[i, j] = float(val)
+    # Matriz de distâncias calculada via Haversine a partir de lat/long
+    raw_dist = haversine_matrix_m(locais["lat"].to_numpy(), locais["long"].to_numpy())
+    local_ids = locais["ID"].to_numpy()
+    max_id = int(local_ids.max())
+    dist_matrix = np.zeros((max_id + 1, max_id + 1), dtype=float)
 
-    # Espelha valores ausentes/zerados quando possível e preenche o restante com a média válida
-    vals_validos = dist_matrix[dist_matrix > 0]
-    dist_media_fallback = float(vals_validos.mean()) if len(vals_validos) > 0 else 500.0
+    for idx_i, id_i in enumerate(local_ids):
+        for idx_j, id_j in enumerate(local_ids):
+            dist_matrix[int(id_i), int(id_j)] = float(raw_dist[idx_i, idx_j])
 
-    for i in range(1, n_loc + 1):
-        for j in range(1, n_loc + 1):
-            if i == j:
-                dist_matrix[i, j] = 0.0
-            elif not np.isfinite(dist_matrix[i, j]) or dist_matrix[i, j] <= 0:
-                if np.isfinite(dist_matrix[j, i]) and dist_matrix[j, i] > 0:
-                    dist_matrix[i, j] = dist_matrix[j, i]
-                else:
-                    dist_matrix[i, j] = dist_media_fallback
+    # Tabela relacional de distâncias (todos os pares coleta_localID x entrega_localID)
+    linhas_dist = []
+    for id_i in local_ids:
+        for id_j in local_ids:
+            linhas_dist.append({
+                "coleta_localID": int(id_i),
+                "entrega_localID": int(id_j),
+                "distancia_m": round(float(dist_matrix[int(id_i), int(id_j)]), 2),
+            })
+    distancias_df = pd.DataFrame(linhas_dist)
 
     # Proporções dos tempos intermediários na aba entregas (colunas T:W)
     ent_sheet = pd.read_excel(xl, "entregas")
@@ -154,6 +164,7 @@ def carregar_planilha(xlsx_path: Path) -> dict:
         "carrinhos": carrinhos,
         "carrinhos_detalhes": carrinhos_det,
         "dist_matrix": dist_matrix,
+        "distancias": distancias_df,
         "prop_1": prop_1,
         "prop_2": prop_2,
         "armazenagem": armaz,
@@ -288,7 +299,6 @@ def gerar_entregas(dados: dict) -> pd.DataFrame:
     carrinhos_abertos = dados["carrinhos"].loc[dados["carrinhos"]["detalheID"] == 1, "ID"].to_numpy()
     carrinhos_van = dados["carrinhos"].loc[dados["carrinhos"]["detalheID"] == 2, "ID"].to_numpy()
 
-    # Mapeia statusID normalizado (1 = Concluída, 2 = Não concluída, 3 = Cancelada)
     status_ids = dados["status"]["ID"].to_numpy()
     status_probs = dados["status"]["proporcao"].to_numpy()
     status_probs = status_probs / status_probs.sum()
@@ -317,7 +327,7 @@ def gerar_entregas(dados: dict) -> pd.DataFrame:
         for k in range(n_ent):
             ts_req = slot["dt_hora"] + pd.Timedelta(minutes=float(mins_req[k]))
             coleta_id, entrega_id = rng.choice(local_ids, size=2, replace=False, p=p_loc)
-            dist_m = dist_matrix[coleta_id, entrega_id]
+            dist_m = dist_matrix[int(coleta_id), int(entrega_id)]
 
             if coleta_id == 20 or entrega_id == 20:
                 usa_van = rng.random() < 0.85
@@ -490,7 +500,7 @@ def gerar_itens_entregas(entregas: pd.DataFrame, dim_itens: pd.DataFrame, dados:
     return pd.DataFrame(linhas_itens, columns=["ID", "entregaID", "itemID"])
 
 # ==============================================================================
-# 7. PERSISTÊNCIA EM SQLITE (DDL + BULK INSERTS)
+# 7. PERSISTÊNCIA EM SQLITE
 # ==============================================================================
 def salvar_sqlite(db_path: Path, dados: dict, dim_itens: pd.DataFrame, entregas: pd.DataFrame, itens_entregas: pd.DataFrame):
     if db_path.exists():
@@ -508,6 +518,13 @@ def salvar_sqlite(db_path: Path, dados: dict, dim_itens: pd.DataFrame, entregas:
         Local TEXT NOT NULL,
         lat REAL,
         long REAL
+    );
+
+    CREATE TABLE distancias (
+        coleta_localID INTEGER NOT NULL REFERENCES locais(ID),
+        entrega_localID INTEGER NOT NULL REFERENCES locais(ID),
+        distancia_m REAL NOT NULL,
+        PRIMARY KEY (coleta_localID, entrega_localID)
     );
 
     CREATE TABLE status (
@@ -583,8 +600,8 @@ def salvar_sqlite(db_path: Path, dados: dict, dim_itens: pd.DataFrame, entregas:
     );
     """)
 
-    # Dimensões enxutas (sem colunas de proporção e sazonalidade)
     dados["locais"][["ID", "Local", "lat", "long"]].to_sql("locais", conn, if_exists="append", index=False)
+    dados["distancias"].to_sql("distancias", conn, if_exists="append", index=False)
     dados["status"][["ID", "status"]].to_sql("status", conn, if_exists="append", index=False)
     dados["condutores"][["ID", "nome"]].to_sql("condutores", conn, if_exists="append", index=False)
     dados["assistentes"][["ID", "nome"]].to_sql("assistentes", conn, if_exists="append", index=False)
@@ -599,12 +616,10 @@ def salvar_sqlite(db_path: Path, dados: dict, dim_itens: pd.DataFrame, entregas:
     dados["acervos_dim"][["ID", "acervo"]].to_sql("acervos", conn, if_exists="append", index=False)
     dados["categorias_dim"][["ID", "categoria", "acervoID"]].to_sql("categorias", conn, if_exists="append", index=False)
 
-    # Catálogo de itens (sem coluna SKU, com cubagem)
     dim_itens[["ID", "nome", "categoriaID", "cubagem"]].to_sql(
         "itens", conn, if_exists="append", index=False, chunksize=50_000
     )
 
-    # Fato entregas (com statusID normalizado)
     colunas_entregas = [
         "ID", "assistenteID", "condutorID", "carrinhoID",
         "coleta_localID", "entrega_localID", "horario_requisicao",
@@ -613,10 +628,8 @@ def salvar_sqlite(db_path: Path, dados: dict, dim_itens: pd.DataFrame, entregas:
     ]
     entregas[colunas_entregas].to_sql("entregas", conn, if_exists="append", index=False, chunksize=25_000)
 
-    # Associativa itens x entregas
     itens_entregas.to_sql("itens_entregas", conn, if_exists="append", index=False, chunksize=50_000)
 
-    # Índices para consultas analíticas rápidas
     cur.executescript("""
     CREATE INDEX idx_entregas_req ON entregas(horario_requisicao);
     CREATE INDEX idx_entregas_status ON entregas(statusID);
@@ -631,7 +644,7 @@ def salvar_sqlite(db_path: Path, dados: dict, dim_itens: pd.DataFrame, entregas:
 # 8. EXECUÇÃO PRINCIPAL
 # ==============================================================================
 if __name__ == "__main__":
-    print("1/4 Lendo planilha data.xlsx...")
+    print("1/4 Lendo planilha...")
     dados = carregar_planilha(XLSX_PATH)
 
     print("2/4 Gerando catálogo de 620.200 itens...")
@@ -644,7 +657,9 @@ if __name__ == "__main__":
     itens_entregas = gerar_itens_entregas(entregas, dim_itens, dados)
     salvar_sqlite(DB_PATH, dados, dim_itens, entregas, itens_entregas)
 
-    print(f"\nConcluído! Banco gerado em: {DB_PATH.resolve()}")
+    print("\nConcluído!")
+    print(f" - SQLite:  {DB_PATH.resolve()}")
+    print(f" - Distâncias pares: {len(dados['distancias']):,}")
     print(f" - Itens gerados:    {len(dim_itens):,}")
     print(f" - Entregas geradas: {len(entregas):,}")
     print(f" - Itens vinculados: {len(itens_entregas):,}")
