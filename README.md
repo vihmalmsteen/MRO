@@ -1,5 +1,7 @@
 # [LOGISTYCS](https://app.powerbi.com/view?r=eyJrIjoiMzA3MDZjZTItZTYzMC00NDgyLTg5ZDQtNGZkMWZhNzQ5YTJkIiwidCI6IjNhMjEzMDVlLTk2ZjktNDEzMS1iYWMyLWQxYzlhN2ZiNTRlNSJ9)
 
+*Logistics + analytics.*
+
 Dashboard de acompanhamento do transporte interno de materiais feito com carrinhos elétricos, numa operação com SLA contratual de 20 minutos por entrega. O projeto cobre o caminho completo: simulação dos dados em Python, banco SQLite, datasets em SQL, modelo em estrela no Power BI e a leitura dos resultados de cada página.
 
 **[Abrir o relatório publicado no Power BI](https://app.powerbi.com/view?r=eyJrIjoiMzA3MDZjZTItZTYzMC00NDgyLTg5ZDQtNGZkMWZhNzQ5YTJkIiwidCI6IjNhMjEzMDVlLTk2ZjktNDEzMS1iYWMyLWQxYzlhN2ZiNTRlNSJ9)**
