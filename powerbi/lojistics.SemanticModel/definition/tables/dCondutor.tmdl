@@ -1,0 +1,24 @@
+table dCondutor
+	lineageTag: 399a80fd-bb01-5400-aea4-f3d567978bce
+
+	column Condutor
+		dataType: string
+		lineageTag: 63134a34-00f0-5e15-b702-3671a4995f08
+		summarizeBy: none
+		sourceColumn: Condutor
+
+		annotation SummarizationSetBy = User
+
+	partition dCondutor = m
+		mode: import
+		queryGroup: Dimensões
+		source =
+				let
+				    Fonte = Table.SelectColumns(stg_entregas, {"Condutor"}),
+				    Distintos = Table.Distinct(Table.SelectRows(Fonte, each [Condutor] <> null)),
+				    Ordenado = Table.Sort(Distintos, {{"Condutor", Order.Ascending}})
+				in
+				    Ordenado
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,217 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 720,
+            "y": 380
+          },
+          "nodeIndex": "fEntregas",
+          "nodeLineageTag": "a7be19b8-a8b7-5f41-a8f7-69ea563c1c14",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1180,
+            "y": 120
+          },
+          "nodeIndex": "fEtapas",
+          "nodeLineageTag": "e97fd829-7f74-5440-b4a6-c4f027fd5911",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1180,
+            "y": 640
+          },
+          "nodeIndex": "fItensEntregas",
+          "nodeLineageTag": "94cd1af5-d9bc-53dd-8ddd-186191d80497",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 300,
+            "y": 760
+          },
+          "nodeIndex": "dCondutor",
+          "nodeLineageTag": "399a80fd-bb01-5400-aea4-f3d567978bce",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 40,
+            "y": 800
+          },
+          "nodeIndex": "dAssistente",
+          "nodeLineageTag": "ceb0d7ca-3e1e-51df-bd95-4ccddac18c17",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 560,
+            "y": 820
+          },
+          "nodeIndex": "dCarrinho",
+          "nodeLineageTag": "71d3ede0-f048-5ea5-accd-e3ef25aab294",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 760,
+            "y": 40
+          },
+          "nodeIndex": "dLocalColeta",
+          "nodeLineageTag": "3e3aed97-0c44-5cf6-9d61-e58cdac87dc7",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 980,
+            "y": 860
+          },
+          "nodeIndex": "dLocalEntrega",
+          "nodeLineageTag": "6b6907ca-6073-591b-9712-29e774eea2d7",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 40,
+            "y": 330
+          },
+          "nodeIndex": "dStatus",
+          "nodeLineageTag": "ecd8e099-38b3-5e68-b92b-ef2dc7312d2a",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 40,
+            "y": 560
+          },
+          "nodeIndex": "dObservacao",
+          "nodeLineageTag": "11fc8c7a-875f-5037-b3fb-3aa365f56304",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1560,
+            "y": 120
+          },
+          "nodeIndex": "dEtapa",
+          "nodeLineageTag": "fb2cf237-8981-5040-b542-ee6145651ea4",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1560,
+            "y": 600
+          },
+          "nodeIndex": "dItem",
+          "nodeLineageTag": "dc5181b1-f018-5eca-bf4c-77ed81af18e8",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 300,
+            "y": 40
+          },
+          "nodeIndex": "dCalendario",
+          "nodeLineageTag": "600d4fc6-0aa2-5f38-90a9-37ed27dff1c1",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 40,
+            "y": 40
+          },
+          "nodeIndex": "dHora",
+          "nodeLineageTag": "6880baac-5ab9-556d-8326-7dddaab4993a",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1560,
+            "y": 900
+          },
+          "nodeIndex": "_Medidas",
+          "nodeLineageTag": "22cfbd18-ca34-5584-b7f9-02b63c126b85",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Todas as tabelas",
+      "zoomValue": 80,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Todas as tabelas",
+  "defaultDiagram": "Todas as tabelas"
+}

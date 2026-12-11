@@ -1,0 +1,46 @@
+/// Status da solicitação. StatusID: 1 = concluída, 2 = não concluída, 3 = cancelada.
+table dStatus
+	lineageTag: ecd8e099-38b3-5e68-b92b-ef2dc7312d2a
+
+	column Status
+		dataType: string
+		lineageTag: 3de46c0f-821e-528d-b9a4-a98c0bb2a708
+		summarizeBy: none
+		sourceColumn: Status
+		sortByColumn: StatusID
+
+		annotation SummarizationSetBy = User
+
+	column StatusID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 70fff4da-2233-57bb-a6f6-9acc0a5d7727
+		summarizeBy: none
+		sourceColumn: StatusID
+
+		annotation SummarizationSetBy = User
+
+	partition dStatus = m
+		mode: import
+		queryGroup: Dimensões
+		source =
+				let
+				    Fonte = Table.SelectColumns(stg_entregas, {"Status"}),
+				    Distintos = Table.Distinct(Table.SelectRows(Fonte, each [Status] <> null)),
+				    // ID canônico pelo prefixo, robusto a variações de acento/caixa na planilha
+				    ComID = Table.AddColumn(
+				        Distintos, "StatusID",
+				        each
+				            let s = Text.Lower([Status]) in
+				            if Text.StartsWith(s, "conc") then 1
+				            else if Text.StartsWith(s, "n") then 2
+				            else if Text.StartsWith(s, "canc") then 3
+				            else 9,
+				        Int64.Type
+				    )
+				in
+				    ComID
+
+	annotation PBI_ResultType = Table
+

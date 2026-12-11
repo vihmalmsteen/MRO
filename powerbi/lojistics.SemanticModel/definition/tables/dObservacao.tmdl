@@ -1,0 +1,53 @@
+/// Ocorrência registrada pelo condutor (ou 'Sem observação').
+table dObservacao
+	lineageTag: 11fc8c7a-875f-5037-b3fb-3aa365f56304
+
+	column Observação
+		dataType: string
+		lineageTag: dfaac4aa-12bc-5365-94a3-a44384e1eea7
+		summarizeBy: none
+		sourceColumn: Observação
+
+		annotation SummarizationSetBy = User
+
+	column 'Tem observação'
+		dataType: string
+		lineageTag: f01e2b75-2eeb-5202-aab8-67ace977b8a0
+		summarizeBy: none
+		sourceColumn: Tem observação
+
+		annotation SummarizationSetBy = User
+
+	column 'Grupo de ocorrência'
+		dataType: string
+		lineageTag: c140b1cb-11b9-56f3-a98e-9fc8f573064f
+		summarizeBy: none
+		sourceColumn: Grupo de ocorrência
+
+		annotation SummarizationSetBy = User
+
+	partition dObservacao = m
+		mode: import
+		queryGroup: Dimensões
+		source =
+				let
+				    Fonte = Table.SelectColumns(stg_entregas, {"Observação"}),
+				    Distintos = Table.Distinct(Table.SelectRows(Fonte, each [Observação] <> null)),
+				    Flag = Table.AddColumn(Distintos, "Tem observação", each if [Observação] = "Sem observação" then "Não" else "Sim", type text),
+				    Grupo = Table.AddColumn(
+				        Flag, "Grupo de ocorrência",
+				        each
+				            let o = Text.Lower([Observação]) in
+				            if [Observação] = "Sem observação" then "Sem ocorrência"
+				            else if Text.StartsWith(o, "pista") or Text.StartsWith(o, "bloqueio") or Text.StartsWith(o, "setor") then "Acesso e vias"
+				            else if Text.StartsWith(o, "pneu") or Text.StartsWith(o, "carrinho") then "Equipamento"
+				            else if Text.StartsWith(o, "avaria") or Text.StartsWith(o, "carga") or Text.StartsWith(o, "excesso") then "Carga"
+				            else if Text.StartsWith(o, "acidente") then "Acidente"
+				            else "Outros",
+				        type text
+				    )
+				in
+				    Grupo
+
+	annotation PBI_ResultType = Table
+

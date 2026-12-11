@@ -1,0 +1,53 @@
+/// Local de destino (entrega) do material.
+table dLocalEntrega
+	lineageTag: 6b6907ca-6073-591b-9712-29e774eea2d7
+
+	column 'Local de entrega'
+		dataType: string
+		lineageTag: 7d460d44-af20-5149-90ca-6eefd8c86977
+		summarizeBy: none
+		sourceColumn: Local de entrega
+
+		annotation SummarizationSetBy = User
+
+	column 'Latitude (entrega)'
+		dataType: double
+		lineageTag: d39cfba1-15a2-59e1-a83c-c9c3f495d4d2
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: Latitude (entrega)
+
+		annotation SummarizationSetBy = User
+
+	column 'Longitude (entrega)'
+		dataType: double
+		lineageTag: e4a32ac9-88c9-5aa0-ae6c-9ed98ac09a1f
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: Longitude (entrega)
+
+		annotation SummarizationSetBy = User
+
+	column 'Grupo do local de entrega'
+		dataType: string
+		lineageTag: decb2ffe-3bf0-52b9-9429-c62088506bdb
+		summarizeBy: none
+		sourceColumn: Grupo do local de entrega
+
+		annotation SummarizationSetBy = User
+
+	partition dLocalEntrega = m
+		mode: import
+		queryGroup: Dimensões
+		source =
+				let
+				    Fonte = stg_locais,
+				    Renomeado = Table.RenameColumns(
+				        Fonte,
+				        {{"Local", "Local de entrega"}, {"Grupo", "Grupo do local de entrega"}, {"Latitude", "Latitude (entrega)"}, {"Longitude", "Longitude (entrega)"}}
+				    )
+				in
+				    Renomeado
+
+	annotation PBI_ResultType = Table
+

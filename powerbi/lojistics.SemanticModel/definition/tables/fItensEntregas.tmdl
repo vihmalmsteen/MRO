@@ -1,0 +1,55 @@
+/// Fato de itens: uma linha por item transportado em cada entrega.
+table fItensEntregas
+	lineageTag: 94cd1af5-d9bc-53dd-8ddd-186191d80497
+
+	column ItemEntregaID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1831dcd6-dbc7-5ab3-930e-3e3ba3476b9c
+		summarizeBy: none
+		sourceColumn: ItemEntregaID
+
+		annotation SummarizationSetBy = User
+
+	column EntregaID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2d8a90ee-990f-51ce-9d61-ac46d843667b
+		summarizeBy: none
+		sourceColumn: EntregaID
+
+		annotation SummarizationSetBy = User
+
+	column Item
+		dataType: string
+		isHidden
+		lineageTag: ae70963e-c5c0-528d-a333-d94f9eacc561
+		summarizeBy: none
+		sourceColumn: Item
+
+		annotation SummarizationSetBy = User
+
+	column 'Cubagem (L)'
+		dataType: double
+		isHidden
+		formatString: #,0.0
+		lineageTag: 00b5f8a3-aba4-5936-927a-1a2c1017bce5
+		summarizeBy: none
+		sourceColumn: Cubagem (L)
+
+		annotation SummarizationSetBy = User
+
+	partition fItensEntregas = m
+		mode: import
+		queryGroup: Fatos
+		source =
+				let
+				    Fonte = Table.SelectColumns(stg_itens, {"ID", "entregaID", "item", "cubagem"}),
+				    Renomeado = Table.RenameColumns(Fonte, {{"ID", "ItemEntregaID"}, {"entregaID", "EntregaID"}, {"item", "Item"}, {"cubagem", "Cubagem (L)"}})
+				in
+				    Renomeado
+
+	annotation PBI_ResultType = Table
+

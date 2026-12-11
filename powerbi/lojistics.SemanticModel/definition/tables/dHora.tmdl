@@ -1,0 +1,34 @@
+/// Hora do dia da requisição (0 a 23).
+table dHora
+	lineageTag: 6880baac-5ab9-556d-8326-7dddaab4993a
+
+	column Hora
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: 8a7dfd3d-4927-5d99-855e-80654aabc576
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Hora]
+
+		annotation SummarizationSetBy = User
+
+	column 'Hora (rótulo)' = FORMAT ( [Hora], "00" ) & "h"
+		dataType: string
+		lineageTag: 8739e81d-9d69-5bdf-a85a-09cdfcd5285c
+		summarizeBy: none
+		sortByColumn: Hora
+
+		annotation SummarizationSetBy = User
+
+	column Período = SWITCH ( TRUE (), [Hora] < 6, "Madrugada", [Hora] < 12, "Manhã", [Hora] < 18, "Tarde", "Noite" )
+		dataType: string
+		lineageTag: aba424c6-9c47-52cd-b08b-5a371f2df24c
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	partition dHora = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 0, 23, 1 ), "Hora", [Value] )
+

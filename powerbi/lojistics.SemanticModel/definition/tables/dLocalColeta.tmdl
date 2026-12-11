@@ -1,0 +1,53 @@
+/// Local de origem (coleta) do material.
+table dLocalColeta
+	lineageTag: 3e3aed97-0c44-5cf6-9d61-e58cdac87dc7
+
+	column 'Local de coleta'
+		dataType: string
+		lineageTag: b4828729-8550-5247-8ee8-fc8a0b4fbe4d
+		summarizeBy: none
+		sourceColumn: Local de coleta
+
+		annotation SummarizationSetBy = User
+
+	column 'Latitude (coleta)'
+		dataType: double
+		lineageTag: 6d057006-a32e-5a14-811b-9033776b366d
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: Latitude (coleta)
+
+		annotation SummarizationSetBy = User
+
+	column 'Longitude (coleta)'
+		dataType: double
+		lineageTag: 4ce1f236-4cd0-593d-bf8f-74042c3cf42d
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: Longitude (coleta)
+
+		annotation SummarizationSetBy = User
+
+	column 'Grupo do local de coleta'
+		dataType: string
+		lineageTag: c3aa92a8-b162-5a4a-a48e-ce36b95b1d40
+		summarizeBy: none
+		sourceColumn: Grupo do local de coleta
+
+		annotation SummarizationSetBy = User
+
+	partition dLocalColeta = m
+		mode: import
+		queryGroup: Dimensões
+		source =
+				let
+				    Fonte = stg_locais,
+				    Renomeado = Table.RenameColumns(
+				        Fonte,
+				        {{"Local", "Local de coleta"}, {"Grupo", "Grupo do local de coleta"}, {"Latitude", "Latitude (coleta)"}, {"Longitude", "Longitude (coleta)"}}
+				    )
+				in
+				    Renomeado
+
+	annotation PBI_ResultType = Table
+

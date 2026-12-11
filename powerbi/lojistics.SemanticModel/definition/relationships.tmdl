@@ -1,0 +1,52 @@
+relationship 4b1e0ebf-7903-5b95-9df5-3c25207bfea9
+	fromColumn: fEntregas.Data
+	toColumn: dCalendario.Data
+
+relationship d344fe3d-761f-590e-948d-490c3fd7f5b9
+	fromColumn: fEntregas.Hora
+	toColumn: dHora.Hora
+
+relationship 3db22a66-41dd-5dbf-b8a7-435c27b50a36
+	fromColumn: fEntregas.Condutor
+	toColumn: dCondutor.Condutor
+
+relationship 637f302e-d793-5e72-96d0-8a7056875dc4
+	fromColumn: fEntregas.Assistente
+	toColumn: dAssistente.Assistente
+
+relationship b5b77a18-16eb-5840-aef4-f4ad10fac4b2
+	fromColumn: fEntregas.Carrinho
+	toColumn: dCarrinho.Carrinho
+
+relationship 8dcf6908-b031-5790-99b0-87c7f7a45c79
+	fromColumn: fEntregas.'Local de coleta'
+	toColumn: dLocalColeta.'Local de coleta'
+
+relationship 8ce9b8cc-3f40-52db-8e43-7ba3607fa932
+	fromColumn: fEntregas.'Local de entrega'
+	toColumn: dLocalEntrega.'Local de entrega'
+
+relationship 22a5249b-8c4a-5579-9a33-22044071bd8a
+	fromColumn: fEntregas.Status
+	toColumn: dStatus.Status
+
+relationship 06c2ec89-98b3-5dd2-a39b-67f0ae3761de
+	fromColumn: fEntregas.Observação
+	toColumn: dObservacao.Observação
+
+relationship 2dff6dde-4e46-56dc-8adb-0de4352aee2b
+	fromColumn: fEtapas.EntregaID
+	toColumn: fEntregas.EntregaID
+
+relationship d63e9ba6-b4e4-519a-9827-f439f7a6c123
+	fromColumn: fEtapas.Etapa
+	toColumn: dEtapa.Etapa
+
+relationship aa7571f3-1e4c-5262-9b8d-44ff729e83bf
+	fromColumn: fItensEntregas.EntregaID
+	toColumn: fEntregas.EntregaID
+
+relationship 90cc0fd6-83fc-5b8b-b133-aae06af9232c
+	fromColumn: fItensEntregas.Item
+	toColumn: dItem.Item
+

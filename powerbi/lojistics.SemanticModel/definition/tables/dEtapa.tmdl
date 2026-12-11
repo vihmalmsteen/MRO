@@ -1,0 +1,59 @@
+/// Etapas do transporte. O lead time total (SLA) é a soma das etapas 1 a 4 (marcos A→E).
+table dEtapa
+	lineageTag: fb2cf237-8981-5040-b542-ee6145651ea4
+
+	column Etapa
+		dataType: string
+		lineageTag: 30f7b69c-9292-5839-abca-8f023389600c
+		summarizeBy: none
+		sourceColumn: Etapa
+		sortByColumn: EtapaOrdem
+
+		annotation SummarizationSetBy = User
+
+	column EtapaOrdem
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d36b72e7-e09e-5040-b7d6-bf56e3174d46
+		summarizeBy: none
+		sourceColumn: EtapaOrdem
+
+		annotation SummarizationSetBy = User
+
+	column Trecho
+		dataType: string
+		lineageTag: e7d5ee56-674c-55cf-ac90-b24b4b0b0cea
+		summarizeBy: none
+		sourceColumn: Trecho
+
+		annotation SummarizationSetBy = User
+
+	column 'Compõe o LT'
+		dataType: string
+		lineageTag: 3ee3b55e-2aa1-5cd2-abb1-d082a4792778
+		summarizeBy: none
+		sourceColumn: Compõe o LT
+
+		annotation SummarizationSetBy = User
+
+	partition dEtapa = m
+		mode: import
+		queryGroup: Dimensões
+		source =
+				let
+				    Etapas = #table(
+				        type table [Etapa = text, EtapaOrdem = Int64.Type, Trecho = text, #"Compõe o LT" = text],
+				        {
+				            {"Espera p/ despacho", 0, "Requisição → início da condução (A)", "Não"},
+				            {"Deslocamento até a coleta", 1, "A → B: até chegar na coleta", "Sim"},
+				            {"Carregamento", 2, "B → C: carregamento", "Sim"},
+				            {"Deslocamento até a entrega", 3, "C → D: até chegar na entrega", "Sim"},
+				            {"Descarregamento", 4, "D → E: descarregamento", "Sim"}
+				        }
+				    )
+				in
+				    Etapas
+
+	annotation PBI_ResultType = Table
+

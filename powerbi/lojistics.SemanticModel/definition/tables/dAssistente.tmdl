@@ -1,0 +1,24 @@
+table dAssistente
+	lineageTag: ceb0d7ca-3e1e-51df-bd95-4ccddac18c17
+
+	column Assistente
+		dataType: string
+		lineageTag: 8dba8954-f5eb-5bb7-9de6-a69b7b902e24
+		summarizeBy: none
+		sourceColumn: Assistente
+
+		annotation SummarizationSetBy = User
+
+	partition dAssistente = m
+		mode: import
+		queryGroup: Dimensões
+		source =
+				let
+				    Fonte = Table.SelectColumns(stg_entregas, {"Assistente"}),
+				    Distintos = Table.Distinct(Table.SelectRows(Fonte, each [Assistente] <> null)),
+				    Ordenado = Table.Sort(Distintos, {{"Assistente", Order.Ascending}})
+				in
+				    Ordenado
+
+	annotation PBI_ResultType = Table
+

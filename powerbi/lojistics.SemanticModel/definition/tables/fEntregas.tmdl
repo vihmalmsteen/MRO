@@ -1,0 +1,295 @@
+/// Fato principal: uma linha por solicitação de transporte (todas as situações).
+table fEntregas
+	lineageTag: a7be19b8-a8b7-5f41-a8f7-69ea563c1c14
+
+	/// Identificador da solicitação de transporte.
+	column EntregaID
+		dataType: int64
+		formatString: 0
+		lineageTag: 28101cf9-ff6b-5efe-87c3-e43f2ed67d6f
+		summarizeBy: none
+		sourceColumn: EntregaID
+
+		annotation SummarizationSetBy = User
+
+	column Assistente
+		dataType: string
+		isHidden
+		lineageTag: a674526b-20b5-5f30-95b4-b068d2b0c0eb
+		summarizeBy: none
+		sourceColumn: Assistente
+
+		annotation SummarizationSetBy = User
+
+	column Condutor
+		dataType: string
+		isHidden
+		lineageTag: 4aee6c63-5b36-5ccb-99c8-fd9e0b438014
+		summarizeBy: none
+		sourceColumn: Condutor
+
+		annotation SummarizationSetBy = User
+
+	column Carrinho
+		dataType: string
+		isHidden
+		lineageTag: 6a178045-2f61-5ae6-a8fe-2890b14708d3
+		summarizeBy: none
+		sourceColumn: Carrinho
+
+		annotation SummarizationSetBy = User
+
+	/// Momento da requisição do transporte.
+	column Requisição
+		dataType: dateTime
+		formatString: General Date
+		displayFolder: Marcos de tempo
+		lineageTag: ea23abb3-0f61-5966-aa7c-889602b22d17
+		summarizeBy: none
+		sourceColumn: Requisição
+
+		annotation SummarizationSetBy = User
+
+	/// Marco A: condutor inicia o deslocamento até a coleta.
+	column 'Início condução coleta'
+		dataType: dateTime
+		formatString: General Date
+		displayFolder: Marcos de tempo
+		lineageTag: fcdae660-e94d-5721-a8e5-824dd2602b12
+		summarizeBy: none
+		sourceColumn: Início condução coleta
+
+		annotation SummarizationSetBy = User
+
+	/// Marco B: chegada na coleta / início do carregamento.
+	column 'Início coleta'
+		dataType: dateTime
+		formatString: General Date
+		displayFolder: Marcos de tempo
+		lineageTag: e398cf23-44f3-5503-98bb-dfd80df743ef
+		summarizeBy: none
+		sourceColumn: Início coleta
+
+		annotation SummarizationSetBy = User
+
+	/// Marco C: fim do carregamento.
+	column 'Fim coleta'
+		dataType: dateTime
+		formatString: General Date
+		displayFolder: Marcos de tempo
+		lineageTag: d327cf75-ee54-5a04-b51d-5ced056f6993
+		summarizeBy: none
+		sourceColumn: Fim coleta
+
+		annotation SummarizationSetBy = User
+
+	/// Marco D: chegada no local de entrega.
+	column 'Fim condução entrega'
+		dataType: dateTime
+		formatString: General Date
+		displayFolder: Marcos de tempo
+		lineageTag: 076b56f3-5aca-550d-932f-37ab87aeb23a
+		summarizeBy: none
+		sourceColumn: Fim condução entrega
+
+		annotation SummarizationSetBy = User
+
+	/// Marco E: fim do descarregamento.
+	column 'Fim entrega'
+		dataType: dateTime
+		formatString: General Date
+		displayFolder: Marcos de tempo
+		lineageTag: c2733475-e895-59e5-83c9-90210d1a0992
+		summarizeBy: none
+		sourceColumn: Fim entrega
+
+		annotation SummarizationSetBy = User
+
+	column Status
+		dataType: string
+		isHidden
+		lineageTag: 5adcd368-a8d7-5410-bdff-0da373cb8fe9
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = User
+
+	column Observação
+		dataType: string
+		isHidden
+		lineageTag: 070c3f8c-fad7-5021-8201-889c3b251758
+		summarizeBy: none
+		sourceColumn: Observação
+
+		annotation SummarizationSetBy = User
+
+	column 'Local de coleta'
+		dataType: string
+		isHidden
+		lineageTag: 7cfd38a4-77a2-5f39-b3f3-7db6d98606dc
+		summarizeBy: none
+		sourceColumn: Local de coleta
+
+		annotation SummarizationSetBy = User
+
+	column 'Local de entrega'
+		dataType: string
+		isHidden
+		lineageTag: c7526c3a-1ab6-56ee-ae7b-fcfc27276a72
+		summarizeBy: none
+		sourceColumn: Local de entrega
+
+		annotation SummarizationSetBy = User
+
+	column 'Distância (m)'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 44f68a1b-4bda-5c69-879e-c5448c99d5bb
+		summarizeBy: none
+		sourceColumn: Distância (m)
+
+		annotation SummarizationSetBy = User
+
+	column 'Espera (min)'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 0ff127d7-a184-5357-b851-b85bd1beafec
+		summarizeBy: none
+		sourceColumn: Espera (min)
+
+		annotation SummarizationSetBy = User
+
+	column 'Até coleta (min)'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: fd027cbb-8419-5090-967f-f4624815a7c3
+		summarizeBy: none
+		sourceColumn: Até coleta (min)
+
+		annotation SummarizationSetBy = User
+
+	column 'Carregamento (min)'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: b3ae26d9-5cfc-5c25-b39f-9fcf1ccf0151
+		summarizeBy: none
+		sourceColumn: Carregamento (min)
+
+		annotation SummarizationSetBy = User
+
+	column 'Até entrega (min)'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: c7fbc7a8-d505-5a0d-aee9-136573c4d248
+		summarizeBy: none
+		sourceColumn: Até entrega (min)
+
+		annotation SummarizationSetBy = User
+
+	column 'Descarregamento (min)'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 3edbe1ae-b488-515f-9d62-74280bd3af23
+		summarizeBy: none
+		sourceColumn: Descarregamento (min)
+
+		annotation SummarizationSetBy = User
+
+	column 'LT total (min)'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 361b0f49-16dc-5604-a830-e3ba6f507550
+		summarizeBy: none
+		sourceColumn: LT total (min)
+
+		annotation SummarizationSetBy = User
+
+	column 'Ciclo total (min)'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 4d4c2d84-062e-5ca7-8e92-c0ab64c58e77
+		summarizeBy: none
+		sourceColumn: Ciclo total (min)
+
+		annotation SummarizationSetBy = User
+
+	column Data
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: 8155af45-acf3-5115-aad2-7f6cf67b1ce6
+		summarizeBy: none
+		sourceColumn: Data
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Hora
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5da49e3b-c812-5454-9152-15ea354c4307
+		summarizeBy: none
+		sourceColumn: Hora
+
+		annotation SummarizationSetBy = User
+
+	/// Turno A: seg-sex 8h-17h. Turno B: seg-sex 17h-22h e sábados.
+	column Turno
+		dataType: string
+		lineageTag: f149ff28-546f-51b9-b5c5-b99c19326f12
+		summarizeBy: none
+		sourceColumn: Turno
+
+		annotation SummarizationSetBy = User
+
+	/// Lead time total arredondado para baixo, em faixas de 1 minuto (eixo de histograma).
+	column 'Faixa LT (min)'
+		dataType: int64
+		formatString: 0
+		lineageTag: d52f4f13-2052-5861-b397-fe914da0f6b2
+		summarizeBy: none
+		sourceColumn: Faixa LT (min)
+
+		annotation SummarizationSetBy = User
+
+	/// Dentro do SLA quando o lead time total (A→E) é menor ou igual à meta.
+	column 'Situação SLA'
+		dataType: string
+		lineageTag: fb346e33-18ca-502e-9496-4b220526c36e
+		summarizeBy: none
+		sourceColumn: Situação SLA
+
+		annotation SummarizationSetBy = User
+
+	column 'Capacidade do carrinho (L)'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 80e0ec51-0bf7-5409-a4e6-3c9307c8dcf8
+		summarizeBy: none
+		sourceColumn: Capacidade do carrinho (L)
+
+		annotation SummarizationSetBy = User
+
+	partition fEntregas = m
+		mode: import
+		queryGroup: Fatos
+		source =
+				let
+				    Fonte = stg_entregas,
+				    Resultado = Table.RemoveColumns(Fonte, {"Lat coleta", "Long coleta", "Lat entrega", "Long entrega"})
+				in
+				    Resultado
+
+	annotation PBI_ResultType = Table
+

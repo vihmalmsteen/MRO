@@ -1,0 +1,129 @@
+/// Calendário (marcado como tabela de datas). Cobre os anos completos presentes em fEntregas.
+table dCalendario
+	lineageTag: 600d4fc6-0aa2-5f38-90a9-37ed27dff1c1
+	dataCategory: Time
+
+	column Data
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		lineageTag: 9e407554-a3a8-5eac-8ddc-9edda6e7590d
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Data]
+
+		annotation SummarizationSetBy = User
+
+	column Ano = YEAR ( [Data] )
+		dataType: int64
+		formatString: 0
+		lineageTag: 4c1407a4-831a-591c-8bdf-96874e77fb6e
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	column MesNum = MONTH ( [Data] )
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 05b0813d-2899-5c2d-a765-0164875c265d
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	column Mês = FORMAT ( [Data], "mmm", "pt-BR" )
+		dataType: string
+		lineageTag: e384b747-d27a-51ed-9940-0cf11aa5cf5b
+		summarizeBy: none
+		sortByColumn: MesNum
+
+		annotation SummarizationSetBy = User
+
+	column AnoMes = YEAR ( [Data] ) * 100 + MONTH ( [Data] )
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c9743a2e-a1f4-51c3-8d88-879a21f669ac
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	column Mês/Ano = FORMAT ( [Data], "mmm/yy", "pt-BR" )
+		dataType: string
+		lineageTag: 88045e07-b561-5402-ba91-e804b466027e
+		summarizeBy: none
+		sortByColumn: AnoMes
+
+		annotation SummarizationSetBy = User
+
+	column 'Início do mês' = DATE ( YEAR ( [Data] ), MONTH ( [Data] ), 1 )
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 813ba70b-bcb0-5d99-9a51-8fc0ee20eaec
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	column Trimestre = "T" & QUARTER ( [Data] )
+		dataType: string
+		lineageTag: 4a2c7367-01b3-575d-89a6-90c2c9b5e703
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	/// Segunda-feira da semana.
+	column 'Início da semana' = [Data] - WEEKDAY ( [Data], 2 ) + 1
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 9ffa6a47-5c1f-5e59-92c1-cba200f9a3ba
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	column DiaSemanaNum = WEEKDAY ( [Data], 2 )
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7a869149-0dea-5fda-9486-65a09a7ecf07
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	column 'Dia da semana' = FORMAT ( [Data], "ddd", "pt-BR" )
+		dataType: string
+		lineageTag: 834c7445-59fa-5ca3-9128-e49fd4a14a2b
+		summarizeBy: none
+		sortByColumn: DiaSemanaNum
+
+		annotation SummarizationSetBy = User
+
+	column 'Tipo de dia' = SWITCH ( WEEKDAY ( [Data], 2 ), 6, "Sábado", 7, "Domingo", "Dia útil" )
+		dataType: string
+		lineageTag: 9d5d0227-ae04-543d-ba83-b5c35b7a7dfa
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	hierarchy Calendário
+		lineageTag: 8578998d-5682-52da-b555-7afb1d3fa064
+
+		level Ano
+			lineageTag: ed881b40-e9dc-538c-a537-9bddebea3e33
+			column: Ano
+
+		level Trimestre
+			lineageTag: 2b79f59b-f554-52a9-a8e6-47a74d2b08a8
+			column: Trimestre
+
+		level Mês
+			lineageTag: fe881a38-c628-5330-abf2-89b60e17b0e6
+			column: Mês
+
+		level Data
+			lineageTag: 84c8057b-d5b1-5625-8fd5-40436068aeba
+			column: Data
+
+	partition dCalendario = calculated
+		mode: import
+		source = SELECTCOLUMNS ( CALENDAR ( DATE ( YEAR ( MIN ( fEntregas[Data] ) ), 1, 1 ), DATE ( YEAR ( MAX ( fEntregas[Data] ) ), 12, 31 ) ), "Data", [Date] )
+

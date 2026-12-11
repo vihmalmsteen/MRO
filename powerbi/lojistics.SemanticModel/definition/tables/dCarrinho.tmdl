@@ -1,0 +1,43 @@
+table dCarrinho
+	lineageTag: 71d3ede0-f048-5ea5-accd-e3ef25aab294
+
+	/// Tipo de carrinho elétrico.
+	column Carrinho
+		dataType: string
+		lineageTag: 46f6e03c-05ed-5600-9085-f9b823cec38e
+		summarizeBy: none
+		sourceColumn: Carrinho
+
+		annotation SummarizationSetBy = User
+
+	column Modelo
+		dataType: string
+		lineageTag: fa40e6ae-6d6a-5794-a5e1-b7723b6959ea
+		summarizeBy: none
+		sourceColumn: Modelo
+
+		annotation SummarizationSetBy = User
+
+	column 'Capacidade (L)'
+		dataType: double
+		formatString: #,0
+		lineageTag: dfc06719-5162-5f8c-89f1-76f7784db0f6
+		summarizeBy: none
+		sourceColumn: Capacidade (L)
+
+		annotation SummarizationSetBy = User
+
+	partition dCarrinho = m
+		mode: import
+		queryGroup: Dimensões
+		source =
+				let
+				    Fonte = Table.SelectColumns(stg_entregas, {"Carrinho"}),
+				    Distintos = Table.Distinct(Table.SelectRows(Fonte, each [Carrinho] <> null)),
+				    Modelo = Table.AddColumn(Distintos, "Modelo", each if Text.Contains(Text.Lower([Carrinho]), "van") then "Carryall 700 van box" else "Carryall 700 aberto", type text),
+				    Capacidade = Table.AddColumn(Modelo, "Capacidade (L)", each if Text.Contains(Text.Lower([Carrinho]), "van") then 2900 else 580, type number)
+				in
+				    Capacidade
+
+	annotation PBI_ResultType = Table
+

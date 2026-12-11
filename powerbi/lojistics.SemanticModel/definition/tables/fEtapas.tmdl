@@ -1,0 +1,69 @@
+/// Fato em formato longo: uma linha por etapa de cada entrega despachada (base dos histogramas por etapa).
+table fEtapas
+	lineageTag: e97fd829-7f74-5440-b4a6-c4f027fd5911
+
+	column EntregaID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 57ed1b2c-8493-5705-b8fa-6a474dc04445
+		summarizeBy: none
+		sourceColumn: EntregaID
+
+		annotation SummarizationSetBy = User
+
+	column Etapa
+		dataType: string
+		isHidden
+		lineageTag: 930445b0-48dd-56bb-9c2d-9d50616dfb6c
+		summarizeBy: none
+		sourceColumn: Etapa
+
+		annotation SummarizationSetBy = User
+
+	column Minutos
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 41a84213-2d03-584f-9da9-af2e02e31d8a
+		summarizeBy: none
+		sourceColumn: Minutos
+
+		annotation SummarizationSetBy = User
+
+	/// Duração da etapa arredondada para baixo, em faixas de 1 minuto (eixo de histograma).
+	column 'Faixa (min)'
+		dataType: int64
+		formatString: 0
+		lineageTag: e75368e8-76c1-5a5b-9c5f-373f00d0f922
+		summarizeBy: none
+		sourceColumn: Faixa (min)
+
+		annotation SummarizationSetBy = User
+
+	partition fEtapas = m
+		mode: import
+		queryGroup: Fatos
+		source =
+				let
+				    Fonte = Table.SelectColumns(
+				        stg_entregas,
+				        {"EntregaID", "Espera (min)", "Até coleta (min)", "Carregamento (min)", "Até entrega (min)", "Descarregamento (min)"}
+				    ),
+				    Renomeado = Table.RenameColumns(
+				        Fonte,
+				        {
+				            {"Espera (min)", "Espera p/ despacho"}, {"Até coleta (min)", "Deslocamento até a coleta"},
+				            {"Carregamento (min)", "Carregamento"}, {"Até entrega (min)", "Deslocamento até a entrega"},
+				            {"Descarregamento (min)", "Descarregamento"}
+				        }
+				    ),
+				    // Despivotar descarta os nulos (canceladas não têm etapas)
+				    Despivotado = Table.UnpivotOtherColumns(Renomeado, {"EntregaID"}, "Etapa", "Minutos"),
+				    Tipos = Table.TransformColumnTypes(Despivotado, {{"Etapa", type text}, {"Minutos", type number}}),
+				    Faixa = Table.AddColumn(Tipos, "Faixa (min)", each Number.RoundDown([Minutos]), Int64.Type)
+				in
+				    Faixa
+
+	annotation PBI_ResultType = Table
+

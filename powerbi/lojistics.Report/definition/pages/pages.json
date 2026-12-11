@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+  "pageOrder": [
+    "p1_visao_geral",
+    "p2_lead_time",
+    "p3_locais",
+    "p4_condutores",
+    "p5_ocorrencias",
+    "p6_materiais"
+  ],
+  "activePageName": "p1_visao_geral"
+}

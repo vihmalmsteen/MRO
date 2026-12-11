@@ -1,0 +1,104 @@
+/// Catálogo dos itens movimentados (hierarquia Acervo > Categoria > Tipo de material > Item).
+table dItem
+	lineageTag: dc5181b1-f018-5eca-bf4c-77ed81af18e8
+
+	column Item
+		dataType: string
+		lineageTag: e827b1e3-cb5f-5ab6-873b-858172d76d1e
+		summarizeBy: none
+		sourceColumn: Item
+
+		annotation SummarizationSetBy = User
+
+	/// Número sequencial do item dentro da categoria (não é único sozinho).
+	column SKU
+		dataType: string
+		lineageTag: 3311986d-0390-53c5-87f6-f855bbb935eb
+		summarizeBy: none
+		sourceColumn: SKU
+
+		annotation SummarizationSetBy = User
+
+	column Acervo
+		dataType: string
+		lineageTag: 3ec48624-024c-53fa-8713-ab50ff28fc86
+		summarizeBy: none
+		sourceColumn: Acervo
+
+		annotation SummarizationSetBy = User
+
+	column Categoria
+		dataType: string
+		lineageTag: 8de70f38-9aab-558d-a7f2-831e48459fb5
+		summarizeBy: none
+		sourceColumn: Categoria
+
+		annotation SummarizationSetBy = User
+
+	column 'Cubagem (L)'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 126e779f-40f0-519f-a03f-0522f67de5f5
+		summarizeBy: none
+		sourceColumn: Cubagem (L)
+
+		annotation SummarizationSetBy = User
+
+	column 'Tipo de material'
+		dataType: string
+		lineageTag: af0375c6-c463-51a6-90d9-898d9bd6b2c9
+		summarizeBy: none
+		sourceColumn: Tipo de material
+
+		annotation SummarizationSetBy = User
+
+	hierarchy Material
+		lineageTag: 43b09ec4-490a-505e-957c-241929631b69
+
+		level Acervo
+			lineageTag: 659d1e5e-e8be-5dc2-be1d-72e73c26744f
+			column: Acervo
+
+		level Categoria
+			lineageTag: 11eae331-3c60-52f0-91bc-ed68e1f9241e
+			column: Categoria
+
+		level 'Tipo de material'
+			lineageTag: 59920fd4-6fd0-5ad0-ac09-0cbec5060d48
+			column: 'Tipo de material'
+
+		level Item
+			lineageTag: 932a8e7d-b7b9-5912-ab96-e796c9a7e5eb
+			column: Item
+
+	partition dItem = m
+		mode: import
+		queryGroup: Dimensões
+		source =
+				let
+				    Fonte = Table.SelectColumns(stg_itens, {"item", "sku", "acervo", "categoria", "cubagem"}),
+				    Distintos = Table.Distinct(Table.SelectRows(Fonte, each [item] <> null), {"item"}),
+				    // Nome do item = "<Categoria> - <tipo> #<nº>": extrai o tipo de material.
+				    // A geração quebrou os exemplos por vírgula até dentro de parênteses ("Alfaiataria (ternos", "Blazers)"):
+				    // corta o parêntese aberto sem fechamento e remove o fechamento órfão.
+				    Tipo = Table.AddColumn(
+				        Distintos, "Tipo de material",
+				        each
+				            let
+				                t0 = Text.Trim(Text.BeforeDelimiter(Text.AfterDelimiter([item], " - "), " #")),
+				                abre = Text.Contains(t0, "("),
+				                fecha = Text.Contains(t0, ")"),
+				                t1 =
+				                    if abre and not fecha then Text.Trim(Text.BeforeDelimiter(t0, "("))
+				                    else if fecha and not abre then Text.Trim(Text.Remove(t0, {")"}))
+				                    else t0
+				            in
+				                Text.Upper(Text.Start(t1, 1)) & Text.Middle(t1, 1),
+				        type text
+				    ),
+				    Renomeado = Table.RenameColumns(Tipo, {{"item", "Item"}, {"sku", "SKU"}, {"acervo", "Acervo"}, {"categoria", "Categoria"}, {"cubagem", "Cubagem (L)"}})
+				in
+				    Renomeado
+
+	annotation PBI_ResultType = Table
+

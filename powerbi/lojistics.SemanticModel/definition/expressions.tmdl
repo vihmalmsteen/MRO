@@ -1,0 +1,134 @@
+/// URL da planilha Google com as abas 'entregas' e 'itens_entregas'.
+expression UrlPlanilha = "https://docs.google.com/spreadsheets/d/1YChPYTXjziNsMoVfl1v4pfm8PPxdth6_zz0QxIu6UsI/edit?usp=sharing" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 11310b9c-1f6d-5a79-91e2-65105607af1f
+	queryGroup: Parâmetros
+
+	annotation PBI_ResultType = Text
+
+/// SLA contratual em minutos (lead time total = início da condução até fim da entrega). Manter igual à medida [Meta SLA (min)].
+expression MetaSLA_min = 20 meta [IsParameterQuery = true, Type = "Number", IsParameterQueryRequired = true]
+	lineageTag: 364b4f3b-e190-5abb-82a2-6748694e07c0
+	queryGroup: Parâmetros
+
+	annotation PBI_ResultType = Number
+
+/// Aba 'entregas' tipada, com marcos de tempo completos (data + hora), durações por etapa em minutos e chaves de texto limpas.
+expression stg_entregas =
+		let
+		    Origem = GoogleSheets.Contents(UrlPlanilha),
+		    Planilha = Origem{[name = "entregas", ItemKind = "Table"]}[Data],
+		    Cabecalhos = Table.PromoteHeaders(Planilha, [PromoteAllScalars = true]),
+		    Tipos = Table.TransformColumnTypes(
+		        Cabecalhos,
+		        {
+		            {"ID", Int64.Type}, {"assistente", type text}, {"condutor", type text}, {"carrinho", type text},
+		            {"horario_requisicao", type datetime}, {"inicio_conducao_coleta", type datetime}, {"inicio_coleta", type datetime},
+		            {"fim_coleta", type datetime}, {"fim_conducao_entrega", type datetime}, {"fim_entrega", type datetime},
+		            {"status", type text}, {"observacao", type text},
+		            {"Local_coleta", type text}, {"lat_coleta", type number}, {"long_coleta", type number},
+		            {"Local_entrega", type text}, {"lat_entrega", type number}, {"long_entrega", type number},
+		            {"distancia_m", type number}
+		        }
+		    ),
+		    // Canceladas não têm marcos de tempo: célula vazia vira null em vez de erro
+		    SemErros = Table.ReplaceErrorValues(
+		        Tipos,
+		        List.Transform({"inicio_conducao_coleta", "inicio_coleta", "fim_coleta", "fim_conducao_entrega", "fim_entrega"}, each {_, null})
+		    ),
+		    TextoLimpo = Table.TransformColumns(
+		        SemErros,
+		        {
+		            {"assistente", Text.Trim, type text}, {"condutor", Text.Trim, type text}, {"carrinho", Text.Trim, type text},
+		            {"status", Text.Trim, type text}, {"Local_coleta", Text.Trim, type text}, {"Local_entrega", Text.Trim, type text},
+		            {"observacao", each if _ = null or Text.Trim(_) = "" then "Sem observação" else Text.Trim(_), type text}
+		        }
+		    ),
+		    Minutos = (inicio as nullable datetime, fim as nullable datetime) as nullable number =>
+		        if inicio = null or fim = null then null else Number.Round(Duration.TotalMinutes(fim - inicio), 2),
+		    Espera = Table.AddColumn(TextoLimpo, "Espera (min)", each Minutos([horario_requisicao], [inicio_conducao_coleta]), type nullable number),
+		    AteColeta = Table.AddColumn(Espera, "Até coleta (min)", each Minutos([inicio_conducao_coleta], [inicio_coleta]), type nullable number),
+		    Carregamento = Table.AddColumn(AteColeta, "Carregamento (min)", each Minutos([inicio_coleta], [fim_coleta]), type nullable number),
+		    AteEntrega = Table.AddColumn(Carregamento, "Até entrega (min)", each Minutos([fim_coleta], [fim_conducao_entrega]), type nullable number),
+		    Descarregamento = Table.AddColumn(AteEntrega, "Descarregamento (min)", each Minutos([fim_conducao_entrega], [fim_entrega]), type nullable number),
+		    LeadTime = Table.AddColumn(Descarregamento, "LT total (min)", each Minutos([inicio_conducao_coleta], [fim_entrega]), type nullable number),
+		    Ciclo = Table.AddColumn(LeadTime, "Ciclo total (min)", each Minutos([horario_requisicao], [fim_entrega]), type nullable number),
+		    Data = Table.AddColumn(Ciclo, "Data", each DateTime.Date([horario_requisicao]), type date),
+		    Hora = Table.AddColumn(Data, "Hora", each Time.Hour([horario_requisicao]), Int64.Type),
+		    // Turno A: seg-sex 8h-17h | Turno B: seg-sex 17h-22h e sábados
+		    Turno = Table.AddColumn(Hora, "Turno", each if Date.DayOfWeek([horario_requisicao], Day.Monday) = 5 or [Hora] >= 17 then "Turno B" else "Turno A", type text),
+		    FaixaLT = Table.AddColumn(Turno, "Faixa LT (min)", each if [#"LT total (min)"] = null then null else Number.RoundDown([#"LT total (min)"]), Int64.Type),
+		    SituacaoSLA = Table.AddColumn(
+		        FaixaLT, "Situação SLA",
+		        each if [#"LT total (min)"] = null then null else if [#"LT total (min)"] <= MetaSLA_min then "Dentro do SLA" else "Fora do SLA",
+		        type nullable text
+		    ),
+		    Capacidade = Table.AddColumn(SituacaoSLA, "Capacidade do carrinho (L)", each if Text.Contains(Text.Lower([carrinho]), "van") then 2900 else 580, type number),
+		    Renomeado = Table.RenameColumns(
+		        Capacidade,
+		        {
+		            {"ID", "EntregaID"}, {"assistente", "Assistente"}, {"condutor", "Condutor"}, {"carrinho", "Carrinho"},
+		            {"horario_requisicao", "Requisição"}, {"inicio_conducao_coleta", "Início condução coleta"}, {"inicio_coleta", "Início coleta"},
+		            {"fim_coleta", "Fim coleta"}, {"fim_conducao_entrega", "Fim condução entrega"}, {"fim_entrega", "Fim entrega"},
+		            {"status", "Status"}, {"observacao", "Observação"},
+		            {"Local_coleta", "Local de coleta"}, {"lat_coleta", "Lat coleta"}, {"long_coleta", "Long coleta"},
+		            {"Local_entrega", "Local de entrega"}, {"lat_entrega", "Lat entrega"}, {"long_entrega", "Long entrega"},
+		            {"distancia_m", "Distância (m)"}
+		        }
+		    )
+		in
+		    Renomeado
+	lineageTag: 5e81f354-9235-50c6-99de-363c7853fb8c
+	queryGroup: Staging
+
+	annotation PBI_ResultType = Table
+
+/// Aba 'itens_entregas' tipada (um registro por item em cada entrega).
+expression stg_itens =
+		let
+		    Origem = GoogleSheets.Contents(UrlPlanilha),
+		    Planilha = Origem{[name = "itens_entregas", ItemKind = "Table"]}[Data],
+		    Cabecalhos = Table.PromoteHeaders(Planilha, [PromoteAllScalars = true]),
+		    Tipos = Table.TransformColumnTypes(
+		        Cabecalhos,
+		        {{"ID", Int64.Type}, {"entregaID", Int64.Type}, {"item", type text}, {"sku", type text}, {"acervo", type text}, {"categoria", type text}, {"cubagem", type number}}
+		    )
+		in
+		    Tipos
+	lineageTag: 040ba750-f0ae-5f28-b2cd-6a590d6f96d0
+	queryGroup: Staging
+
+	annotation PBI_ResultType = Table
+
+/// Lista única de locais (coleta e entrega) com coordenadas e agrupamento.
+expression stg_locais =
+		let
+		    Fonte = stg_entregas,
+		    Coleta = Table.RenameColumns(
+		        Table.SelectColumns(Fonte, {"Local de coleta", "Lat coleta", "Long coleta"}),
+		        {{"Local de coleta", "Local"}, {"Lat coleta", "Latitude"}, {"Long coleta", "Longitude"}}
+		    ),
+		    Entrega = Table.RenameColumns(
+		        Table.SelectColumns(Fonte, {"Local de entrega", "Lat entrega", "Long entrega"}),
+		        {{"Local de entrega", "Local"}, {"Lat entrega", "Latitude"}, {"Long entrega", "Longitude"}}
+		    ),
+		    Distintos = Table.Distinct(Table.SelectRows(Table.Combine({Coleta, Entrega}), each [Local] <> null), {"Local"}),
+		    ComGrupo = Table.AddColumn(
+		        Distintos, "Grupo",
+		        each
+		            let l = Text.Lower([Local]) in
+		            if Text.StartsWith(l, "est") then "Estúdios internos"
+		            else if Text.StartsWith(l, "mg") then "MGs"
+		            else if Text.StartsWith(l, "cidade") then "Cidades cenográficas"
+		            else if Text.StartsWith(l, "frota") or Text.StartsWith(l, "guarda") or Text.StartsWith(l, "galp") then "Acervos e armazéns"
+		            else "Outros",
+		        type text
+		    ),
+		    Tipos = Table.TransformColumnTypes(ComGrupo, {{"Latitude", type number}, {"Longitude", type number}}),
+		    Ordenado = Table.Sort(Tipos, {{"Local", Order.Ascending}})
+		in
+		    Ordenado
+	lineageTag: 7335c155-40ba-5b4a-8b79-e1f1049c4607
+	queryGroup: Staging
+
+	annotation PBI_ResultType = Table
+

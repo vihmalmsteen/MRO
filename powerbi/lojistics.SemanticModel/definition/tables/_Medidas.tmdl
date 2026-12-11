@@ -1,0 +1,286 @@
+/// Tabela de medidas (todas as métricas do relatório, organizadas em pastas).
+table _Medidas
+	lineageTag: 22cfbd18-ca34-5584-b7f9-02b63c126b85
+
+	/// Total de solicitações de transporte (qualquer status).
+	measure Solicitações = COUNTROWS ( fEntregas )
+		formatString: #,0
+		displayFolder: 1. Volume
+		lineageTag: 584f1c44-3d38-54a7-b007-8a36023adb2f
+
+	/// Solicitações com status Concluída (efetivamente entregues).
+	measure 'Entregas concluídas' = CALCULATE ( [Solicitações], KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: #,0
+		displayFolder: 1. Volume
+		lineageTag: eecac818-3de7-5296-b1e5-c81ad157f6b9
+
+	/// Despachadas mas não concluídas.
+	measure 'Entregas não concluídas' = CALCULATE ( [Solicitações], KEEPFILTERS ( dStatus[StatusID] = 2 ) )
+		formatString: #,0
+		displayFolder: 1. Volume
+		lineageTag: e530a4fd-0b6f-5ec9-b420-5ebf84391d6e
+
+	/// Canceladas pelo solicitante.
+	measure 'Solicitações canceladas' = CALCULATE ( [Solicitações], KEEPFILTERS ( dStatus[StatusID] = 3 ) )
+		formatString: #,0
+		displayFolder: 1. Volume
+		lineageTag: ea7e2dc9-1b88-54e6-8767-f7f54ffd54c5
+
+	/// Concluídas + não concluídas (houve deslocamento).
+	measure 'Entregas despachadas' = CALCULATE ( [Solicitações], KEEPFILTERS ( dStatus[StatusID] IN { 1, 2 } ) )
+		formatString: #,0
+		displayFolder: 1. Volume
+		lineageTag: 25c09646-4b14-52ed-86bf-857d669c58a0
+
+	/// Concluídas / solicitações.
+	measure '% Concluídas' = DIVIDE ( [Entregas concluídas], [Solicitações] )
+		formatString: 0.0%
+		displayFolder: 1. Volume
+		lineageTag: 63c66b71-e8b6-5436-9fad-c88ed6f8bcf2
+
+	/// Canceladas / solicitações.
+	measure '% Canceladas' = DIVIDE ( [Solicitações canceladas], [Solicitações] )
+		formatString: 0.0%
+		displayFolder: 1. Volume
+		lineageTag: d240b5bb-f66f-5ba2-b17b-52c5ff95cdc9
+
+	/// Não concluídas / despachadas.
+	measure '% Não concluídas' = DIVIDE ( [Entregas não concluídas], [Entregas despachadas] )
+		formatString: 0.0%
+		displayFolder: 1. Volume
+		lineageTag: 8b4aefec-da0a-5b34-a04a-b08e25aee3a5
+
+	/// Média de entregas concluídas por dia com operação.
+	measure 'Média diária de entregas' = AVERAGEX ( VALUES ( dCalendario[Data] ), [Entregas concluídas] )
+		formatString: #,0.0
+		displayFolder: 1. Volume
+		lineageTag: 4c2e54ff-32ab-5443-9a35-d383c77f64c5
+
+	/// Média de solicitações por dia com operação (base do mapa de calor dia × hora).
+	measure 'Média diária de solicitações' = AVERAGEX ( VALUES ( dCalendario[Data] ), [Solicitações] )
+		formatString: #,0.0
+		displayFolder: 1. Volume
+		lineageTag: 196d849b-c34e-5663-b22f-3494c1f8041e
+
+	/// Soma das distâncias coleta→entrega das entregas concluídas.
+	measure 'Distância percorrida (km)' = DIVIDE ( CALCULATE ( SUM ( fEntregas[Distância (m)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) ), 1000 )
+		formatString: #,0.0
+		displayFolder: 1. Volume
+		lineageTag: 365e45c4-05db-5c4a-9c12-5e72bbeec8dd
+
+	/// Distância média coleta→entrega das entregas concluídas.
+	measure 'Distância média (m)' = CALCULATE ( AVERAGE ( fEntregas[Distância (m)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: #,0
+		displayFolder: 1. Volume
+		lineageTag: 14260eea-bd91-516a-acd7-e570600c69ee
+
+	/// Lead time total médio (A→E: início da condução até fim da entrega) das entregas concluídas.
+	measure 'LT médio (min)' = CALCULATE ( AVERAGE ( fEntregas[LT total (min)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: 0.0
+		displayFolder: 2. Tempos
+		lineageTag: 12cc1d49-fbbd-5200-91cc-bd7e42c7b7cd
+
+	/// Mediana do lead time total das entregas concluídas.
+	measure 'LT mediano (min)' = CALCULATE ( MEDIAN ( fEntregas[LT total (min)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: 0.0
+		displayFolder: 2. Tempos
+		lineageTag: 30d8d5c9-c0ed-5f64-8848-b292b6b9d855
+
+	/// 90% das entregas concluídas tiveram lead time total até este valor.
+	measure 'LT P90 (min)' = CALCULATE ( PERCENTILE.INC ( fEntregas[LT total (min)], 0.9 ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: 0.0
+		displayFolder: 2. Tempos
+		lineageTag: 1cebc900-f9ac-5a89-9a97-fd738fafa01a
+
+	/// Da requisição ao fim da entrega (espera + lead time).
+	measure 'Ciclo médio (min)' = CALCULATE ( AVERAGE ( fEntregas[Ciclo total (min)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: 0.0
+		displayFolder: 2. Tempos
+		lineageTag: 2326b9c6-fc2f-5ed5-be9b-d92bd2c17cf4
+
+	/// Requisição → início da condução (fora do SLA).
+	measure 'Espera média (min)' = CALCULATE ( AVERAGE ( fEntregas[Espera (min)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: 0.0
+		displayFolder: 2. Tempos
+		lineageTag: 6cf4d9fd-5727-506c-ba7d-432c2e274ac2
+
+	/// Etapa A→B.
+	measure 'Até coleta médio (min)' = CALCULATE ( AVERAGE ( fEntregas[Até coleta (min)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: 0.0
+		displayFolder: 2. Tempos
+		lineageTag: 8999826a-19af-56ea-9f63-67b37968e541
+
+	/// Etapa B→C.
+	measure 'Carregamento médio (min)' = CALCULATE ( AVERAGE ( fEntregas[Carregamento (min)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: 0.0
+		displayFolder: 2. Tempos
+		lineageTag: ba395066-9213-533a-8268-9ee79e87469e
+
+	/// Etapa C→D.
+	measure 'Até entrega médio (min)' = CALCULATE ( AVERAGE ( fEntregas[Até entrega (min)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: 0.0
+		displayFolder: 2. Tempos
+		lineageTag: f9b65b9b-18c4-5b68-99c5-b0ad82d14ede
+
+	/// Etapa D→E.
+	measure 'Descarregamento médio (min)' = CALCULATE ( AVERAGE ( fEntregas[Descarregamento (min)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: 0.0
+		displayFolder: 2. Tempos
+		lineageTag: 5d7365dc-7990-5050-9638-1c396279f04e
+
+	/// Duração média da etapa em contexto (use com dEtapa).
+	measure 'Tempo médio na etapa (min)' = CALCULATE ( AVERAGE ( fEtapas[Minutos] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: 0.0
+		displayFolder: 2. Tempos
+		lineageTag: c708e4b7-b4b6-560c-82f9-4bb5da1257af
+
+	/// Contagem de etapas concluídas na faixa de minutos (histogramas por etapa).
+	measure 'Ocorrências na faixa' = CALCULATE ( COUNTROWS ( fEtapas ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: #,0
+		displayFolder: 2. Tempos
+		lineageTag: 5ee63530-038a-5733-819e-4f24227f51bc
+
+	/// SLA contratual. Manter igual ao parâmetro MetaSLA_min do Power Query.
+	measure 'Meta SLA (min)' = 20
+		formatString: 0
+		displayFolder: 2. Tempos
+		lineageTag: 0a75f3b7-f295-5532-aa65-2107949c4940
+
+	/// Concluídas com lead time total dentro da meta.
+	measure 'Entregas no SLA' = CALCULATE ( [Entregas concluídas], KEEPFILTERS ( fEntregas[Situação SLA] = "Dentro do SLA" ) )
+		formatString: #,0
+		displayFolder: 3. SLA
+		lineageTag: ab2608c5-e096-5d87-ad21-343752e1ad1c
+
+	/// Concluídas com lead time total acima da meta.
+	measure 'Entregas fora do SLA' = CALCULATE ( [Entregas concluídas], KEEPFILTERS ( fEntregas[Situação SLA] = "Fora do SLA" ) )
+		formatString: #,0
+		displayFolder: 3. SLA
+		lineageTag: 31f594ad-a8fb-5d46-ab49-744e13f7e224
+
+	/// Concluídas dentro do SLA / concluídas.
+	measure '% no SLA' = DIVIDE ( [Entregas no SLA], [Entregas concluídas] )
+		formatString: 0.0%
+		displayFolder: 3. SLA
+		lineageTag: 9d943d0f-311f-5faa-8004-0b02622a865a
+
+	/// Dias com ao menos uma entrega despachada no contexto (ex.: por condutor).
+	measure 'Dias trabalhados' = CALCULATE ( DISTINCTCOUNT ( fEntregas[Data] ), KEEPFILTERS ( dStatus[StatusID] IN { 1, 2 } ) )
+		formatString: #,0
+		displayFolder: 4. Pessoas
+		lineageTag: edc1f3b7-c4b5-5c5c-bb5e-5e07845588c2
+
+	/// Produtividade: concluídas por dia trabalhado (justa entre condutores que alternam turnos).
+	measure 'Entregas por dia trabalhado' = DIVIDE ( [Entregas concluídas], [Dias trabalhados] )
+		formatString: #,0.0
+		displayFolder: 4. Pessoas
+		lineageTag: c74f071d-a20e-51e8-92b9-8017bfb15121
+
+	/// Distância coleta→entrega / tempo de deslocamento até a entrega (C→D).
+	measure 'Velocidade média (km/h)' =
+			VAR _km = [Distância percorrida (km)]
+			VAR _horas = DIVIDE ( CALCULATE ( SUM ( fEntregas[Até entrega (min)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) ), 60 )
+			RETURN
+			    DIVIDE ( _km, _horas )
+		formatString: 0.0
+		displayFolder: 4. Pessoas
+		lineageTag: eec605a5-79e2-5ec2-89c7-180bcc8d8cc6
+
+	/// Entregas despachadas com observação registrada pelo condutor.
+	measure 'Entregas com ocorrência' = CALCULATE ( [Entregas despachadas], KEEPFILTERS ( dObservacao[Tem observação] = "Sim" ) )
+		formatString: #,0
+		displayFolder: 5. Ocorrências
+		lineageTag: 186592d2-aabb-5012-80a8-2c59f0b7d9f7
+
+	/// Com ocorrência / despachadas.
+	measure '% com ocorrência' = DIVIDE ( [Entregas com ocorrência], [Entregas despachadas] )
+		formatString: 0.0%
+		displayFolder: 5. Ocorrências
+		lineageTag: 665e9b4a-151c-5462-b42a-43ae99d4bbb0
+
+	/// Participação do tipo no total de ocorrências.
+	measure '% das ocorrências' = DIVIDE ( [Entregas com ocorrência], CALCULATE ( [Entregas com ocorrência], REMOVEFILTERS ( dObservacao ) ) )
+		formatString: 0.0%
+		displayFolder: 5. Ocorrências
+		lineageTag: ed62139b-33d4-5e8b-bcd0-691afc7429cf
+
+	/// Lead time médio das concluídas sem observação (linha de base).
+	measure 'LT médio sem ocorrência (min)' = CALCULATE ( [LT médio (min)], REMOVEFILTERS ( dObservacao ), dObservacao[Tem observação] = "Não" )
+		formatString: 0.0
+		displayFolder: 5. Ocorrências
+		lineageTag: 0f1e0be2-9b38-5f22-a11d-005da0b13a94
+
+	/// Minutos a mais (ou a menos) no lead time médio quando há a ocorrência, comparado às entregas sem ocorrência.
+	measure 'Impacto no LT (min)' =
+			VAR _ltComOcorrencia = CALCULATE ( [LT médio (min)], KEEPFILTERS ( dObservacao[Tem observação] = "Sim" ) )
+			RETURN
+			    IF ( NOT ISBLANK ( _ltComOcorrencia ), _ltComOcorrencia - [LT médio sem ocorrência (min)] )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: 5. Ocorrências
+		lineageTag: 1a2bbf23-9841-569a-9637-0b42d735cbed
+
+	/// Itens movimentados em entregas concluídas.
+	measure 'Itens transportados' = CALCULATE ( COUNTROWS ( fItensEntregas ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: #,0
+		displayFolder: 6. Materiais
+		lineageTag: 8715bf2b-02d9-51df-8469-dea229acd08f
+
+	/// Entregas concluídas que levaram ao menos um item do contexto.
+	measure 'Entregas com o material' = CALCULATE ( DISTINCTCOUNT ( fItensEntregas[EntregaID] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: #,0
+		displayFolder: 6. Materiais
+		lineageTag: 29ae9a46-ab17-5cd2-bb6d-bfb514c8752f
+
+	/// Itens médios por entrega concluída.
+	measure 'Itens por entrega' = DIVIDE ( [Itens transportados], [Entregas com o material] )
+		formatString: #,0.0
+		displayFolder: 6. Materiais
+		lineageTag: 25ee72e1-b3ba-5799-b96a-984e6aa32cd9
+
+	/// Itens distintos do catálogo que foram transportados.
+	measure 'SKUs movimentados' = CALCULATE ( DISTINCTCOUNT ( fItensEntregas[Item] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) )
+		formatString: #,0
+		displayFolder: 6. Materiais
+		lineageTag: a5840215-982a-5884-999d-117655ef8660
+
+	/// Volume somado dos itens transportados.
+	measure 'Cubagem transportada (m³)' = DIVIDE ( CALCULATE ( SUM ( fItensEntregas[Cubagem (L)] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) ), 1000 )
+		formatString: #,0.0
+		displayFolder: 6. Materiais
+		lineageTag: 4a07851e-4313-53ab-a76a-96067af6d16f
+
+	/// Média, por entrega, da cubagem dos itens sobre a capacidade do carrinho (580 L aberto, 2.900 L van box).
+	measure 'Ocupação média do carrinho' =
+			AVERAGEX (
+			    CALCULATETABLE ( VALUES ( fEntregas[EntregaID] ), KEEPFILTERS ( dStatus[StatusID] = 1 ) ),
+			    CALCULATE ( DIVIDE ( SUM ( fItensEntregas[Cubagem (L)] ), MAX ( fEntregas[Capacidade do carrinho (L)] ) ) )
+			)
+		formatString: 0.0%
+		displayFolder: 6. Materiais
+		lineageTag: f4d8eedd-b22d-5532-987b-2eef0085bc91
+
+	/// Itens transportados apenas para os 15 tipos de material mais movimentados.
+	measure 'Itens transportados (top 15 tipos)' =
+			VAR _posicao = RANKX ( ALLSELECTED ( dItem[Tipo de material] ), [Itens transportados] )
+			RETURN
+			    IF ( _posicao <= 15, [Itens transportados] )
+		formatString: #,0
+		displayFolder: 6. Materiais
+		lineageTag: 3d9d3e9c-96af-516e-9a42-e05c715bb1fe
+
+	column Medidas
+		dataType: string
+		isHidden
+		lineageTag: 07be4b5b-0c2c-5576-b0e2-d9d120828d39
+		summarizeBy: none
+		sourceColumn: Medidas
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Medidas = m
+		mode: import
+		queryGroup: Medidas
+		source = #table(type table [Medidas = text], {})
+
+	annotation PBI_ResultType = Table
+
